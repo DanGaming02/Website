@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ein kleines Abschiedsrätsel 🎮</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f0f1a;
+    --surface: #181828;
+    --surface2: #1e1e32;
+    --border: rgba(255,255,255,0.08);
+    --accent: #7c6ff7;
+    --accent2: #5ee8b0;
+    --text: #f0eeff;
+    --muted: #888;
+    --danger: #f87171;
+    --radius: 14px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+  }
+
+  #app { width: 100%; max-width: 520px; }
+
+  .game-header { text-align: center; margin-bottom: 2rem; }
+  .game-header .tag {
+    display: inline-block;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    border: 1px solid rgba(124,111,247,0.3);
+    padding: 4px 12px;
+    border-radius: 99px;
+    margin-bottom: 1rem;
+  }
+  .game-header h1 { font-size: 26px; font-weight: 600; line-height: 1.3; margin-bottom: 0.5rem; }
+  .game-header p { font-size: 14px; color: var(--muted); line-height: 1.6; }
+
+  .progress-wrap { margin-bottom: 1.75rem; }
+  .progress-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .progress-track { height: 4px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 99px;
+    transition: width 0.5s cubic-bezier(.4,0,.2,1);
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.75rem;
+    margin-bottom: 1rem;
+  }
+  .card .step-num { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); margin-bottom: 0.75rem; font-weight: 500; }
+  .card .question { font-size: 17px; font-weight: 500; line-height: 1.55; margin-bottom: 1.25rem; }
+
+  .hint-box {
+    background: var(--surface2);
+    border-left: 2px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    padding: 0.65rem 1rem;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 1.25rem;
+    line-height: 1.5;
+  }
+
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 0.5rem; }
+  .choice-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 14px;
+    font-family: 'Inter', sans-serif;
+    padding: 0.75rem 1rem;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    text-align: center;
+    line-height: 1.4;
+  }
+  .choice-btn:hover { border-color: var(--accent); background: rgba(124,111,247,0.1); }
+  .choice-btn:active { transform: scale(0.97); }
+  .choice-btn.wrong { border-color: var(--danger); background: rgba(248,113,113,0.1); animation: shake 0.3s ease; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+
+  .input-row { display: flex; gap: 8px; }
+  .input-row input {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 14px;
+    font-family: 'Inter', sans-serif;
+    padding: 0.7rem 1rem;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .input-row input:focus { border-color: var(--accent); }
+  .input-row input.wrong { border-color: var(--danger); animation: shake 0.3s ease; }
+  .input-row button {
+    background: var(--accent);
+    border: none;
+    border-radius: 10px;
+    color: #fff;
+    font-size: 16px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+    padding: 0.7rem 1.1rem;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .input-row button:hover { opacity: 0.85; }
+  .input-row button:active { transform: scale(0.97); }
+
+  .error-msg { font-size: 12px; color: var(--danger); margin-top: 0.6rem; min-height: 16px; }
+
+  .solved-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(94,232,176,0.07);
+    border: 1px solid rgba(94,232,176,0.2);
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+    margin-bottom: 0.5rem;
+    font-size: 13px;
+    color: var(--accent2);
+    animation: fadeIn 0.3s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  .final-screen { text-align: center; padding: 0.5rem 0; animation: fadeIn 0.5s ease; }
+  .final-emoji-wrap { font-size: 52px; margin-bottom: 1.25rem; animation: pop 0.5s cubic-bezier(.4,0,.2,1) 0.2s both; }
+  @keyframes pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .final-screen h2 { font-size: 22px; font-weight: 600; margin-bottom: 0.5rem; }
+  .final-screen .sub { font-size: 13px; color: var(--muted); margin-bottom: 1.75rem; }
+
+  .message-card {
+    background: var(--surface);
+    border: 1px solid rgba(124,111,247,0.35);
+    border-radius: var(--radius);
+    padding: 1.5rem 1.75rem;
+    text-align: left;
+    margin-bottom: 1.5rem;
+  }
+  .message-card .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); font-weight: 500; margin-bottom: 0.75rem; }
+  .message-card p { font-size: 15px; line-height: 1.8; color: var(--text); }
+
+  .restart-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--muted);
+    font-size: 13px;
+    font-family: 'Inter', sans-serif;
+    padding: 0.6rem 1.2rem;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .restart-btn:hover { color: var(--text); border-color: var(--muted); }
+
+  .cf-piece {
+    position: fixed;
+    border-radius: 2px;
+    pointer-events: none;
+    z-index: 9999;
+    animation: cf-fall linear forwards;
+  }
+  @keyframes cf-fall {
+    0%   { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(105vh) rotate(540deg); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const STEPS = [
+  {
+    q: "Wie bist du eigentlich an die Schule gekommen – war das von Anfang an dein Plan?",
+    hint: "💡 Es hat nicht mit einer festen Stelle angefangen...",
+    type: "choice",
+    answers: ["Durch Zufall", "Durch ein Praktikum", "Wegen einer Stellenanzeige", "Wegen einem Freund"],
+    correct: 1
+  },
+  {
+    q: "Dein Büro war kein normales Büro – was hat es für uns Schüler in der Pause eigentlich bedeutet?",
+    hint: "💡 Man konnte einfach vorbeikommen, ohne einen Grund zu brauchen.",
+    type: "choice",
+    answers: ["Ein Ort zum Quatschen & Abschalten", "Ein zweites Klassenzimmer", "Ein stiller Lernraum", "Ein Lehrerzimmer-Ersatz"],
+    correct: 0
+  },
+  {
+    q: "Ihr wart zu zweit in dem Büro – was war das Besondere daran, dass es zwei Sozialarbeiterinnen gab?",
+    hint: "💡 Doppelt hält besser – und doppelt hört auch besser zu.",
+    type: "choice",
+    answers: ["Mehr Chaos", "Einer hört immer zu", "Längere Öffnungszeiten", "Mehr Kekse"],
+    correct: 1
+  },
+  {
+    q: "Ich entwickle gerade ein eigenes VR-Spiel. Schreib einfach, was dich daran interessiert hat – egal was.",
+    hint: "💡 Du hast mal nachgefragt. Ich hab's nicht vergessen 😄",
+    type: "text",
+    keywords: ["vr", "spiel", "idee", "cool", "game", "entwickl", "technik", "programm", "spielen", "virtual", "spaß", "kreativ", "design"]
+  },
+  {
+    q: "Was machst du eigentlich, wenn du einfach nur da bist – ohne dass jemand ein Problem hat?",
+    hint: "💡 Manchmal war es kein Krisengespräch, einfach nur... reden.",
+    type: "choice",
+    answers: ["Zuhören & da sein", "Hausaufgaben kontrollieren", "Formulare ausfüllen", "Kaffee trinken alleine"],
+    correct: 0
+  }
+];
+
+const FINAL_MESSAGE = `Du bist über ein Praktikum hierhergekommen – und hast etwas hinterlassen, das sich nach viel mehr anfühlt als ein Praktikum. Ein offenes Büro, eine offene Tür, und einfach jemand, der zuhört. Nicht weil er muss, sondern weil er will. Das merkt man.\n\nDass du dich sogar für mein VR-Spiel interessiert hast, hat mich echt gefreut – nicht viele nehmen sich die Zeit, zu fragen, was einen beschäftigt. Ich wünsche dir alles Gute auf deinem nächsten Weg. Die Schüler dort werden sich freuen. 🎮✨`;
+
+let current = 0;
+let solved = [];
+
+function render() {
+  const app = document.getElementById('app');
+  if (current >= STEPS.length) { renderFinal(app); return; }
+  const step = STEPS[current];
+  const pct = Math.round((current / STEPS.length) * 100);
+
+  app.innerHTML = `
+    <div class="game-header">
+      <span class="tag">Abschiedsrätsel</span>
+      <h1>Ein Rätsel für den Abschied</h1>
+      <p>Löse alle 5 Fragen – dann wartet eine Nachricht auf dich.</p>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-meta">
+        <span>Frage ${current + 1} von ${STEPS.length}</span>
+        <span>${pct}%</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+    </div>
+    <div class="card">
+      <p class="step-num">Frage ${current + 1}</p>
+      <p class="question">${step.q}</p>
+      <div class="hint-box">${step.hint}</div>
+      ${step.type === 'choice' ? renderChoices(step) : renderText()}
+      <p class="error-msg" id="err"></p>
+    </div>
+    ${solved.map((_, i) => `
+      <div class="solved-item">
+        <span>✅</span>
+        <span>Frage ${i + 1}: ${STEPS[i].q.substring(0, 52)}...</span>
+      </div>
+    `).join('')}
+  `;
+}
+
+function renderChoices(step) {
+  return `<div class="choices">${step.answers.map((a, i) =>
+    `<button class="choice-btn" id="c${i}" onclick="checkChoice(${i})">${a}</button>`
+  ).join('')}</div>`;
+}
+
+function renderText() {
+  return `<div class="input-row">
+    <input type="text" id="ans" placeholder="Schreib einfach drauf los..." onkeydown="if(event.key==='Enter')checkText()">
+    <button onclick="checkText()">→</button>
+  </div>`;
+}
+
+function checkChoice(i) {
+  if (i === STEPS[current].correct) {
+    advance();
+  } else {
+    const btn = document.getElementById('c' + i);
+    btn.classList.add('wrong');
+    document.getElementById('err').textContent = 'Nicht ganz – versuch es nochmal! 😅';
+    setTimeout(() => btn.classList.remove('wrong'), 500);
+  }
+}
+
+function checkText() {
+  const val = document.getElementById('ans').value.trim().toLowerCase();
+  const hit = STEPS[current].keywords.some(k => val.includes(k));
+  if (val.length > 1 && hit) {
+    advance();
+  } else {
+    const inp = document.getElementById('ans');
+    inp.classList.add('wrong');
+    document.getElementById('err').textContent = 'Fast – schreib einfach was dir dazu einfällt! 💭';
+    setTimeout(() => inp.classList.remove('wrong'), 500);
+  }
+}
+
+function advance() {
+  solved.push(true);
+  current++;
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderFinal(app) {
+  launchConfetti();
+  const lines = FINAL_MESSAGE.split('\n\n').map(l => `<p style="margin-bottom:1rem">${l}</p>`).join('');
+  app.innerHTML = `
+    <div class="final-screen">
+      <div class="final-emoji-wrap">🎉</div>
+      <h2>Alle Rätsel gelöst!</h2>
+      <p class="sub">Hier ist deine persönliche Abschiedsnachricht:</p>
+      <div class="message-card">
+        <p class="label">Für den Abschied</p>
+        ${lines}
+      </div>
+      <button class="restart-btn" onclick="restart()">↩ Nochmal spielen</button>
+    </div>
+  `;
+}
+
+function restart() {
+  current = 0; solved = [];
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function launchConfetti() {
+  const colors = ['#7c6ff7','#5ee8b0','#f87171','#fbbf24','#60a5fa','#f472b6'];
+  for (let i = 0; i < 90; i++) {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'cf-piece';
+      el.style.left = (Math.random() * 100) + 'vw';
+      el.style.top = '-12px';
+      el.style.background = colors[Math.floor(Math.random() * colors.length)];
+      el.style.width = (6 + Math.random() * 6) + 'px';
+      el.style.height = (6 + Math.random() * 6) + 'px';
+      el.style.animationDuration = (1.8 + Math.random() * 2.2) + 's';
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 4500);
+    }, i * 25);
+  }
+}
+
+render();
+</script>
+</body>
+</html>
